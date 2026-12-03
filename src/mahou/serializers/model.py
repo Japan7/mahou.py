@@ -49,27 +49,31 @@ class OpenAPIModelSerializer(Serializer[list[Schema]]):
                 if enum["name"] not in [e["name"] for e in enums]:
                     enums.append(enum)
             elif isinstance(schema, ComplexSchema):
-                dataclass = {
-                    "name": schema.title,
-                    "required_elements": [],
-                    "optional_elements": [],
-                }
+                required_elements: list[dict[str, str | None]] = []
+                optional_elements: list[dict[str, str | None]] = []
                 for property_name, property_schema in schema.properties.items():
                     serialized_type = self.serialize_type(property_schema)
                     name, alias = alias_invalid_id(property_name)
-                    dataclass[
-                        "required_elements"
+                    elements = (
+                        required_elements
                         if property_name in schema.required_properties
-                        else "optional_elements"
-                    ].append(
+                        else optional_elements
+                    )
+                    elements.append(
                         {
                             "name": name,
                             "type": serialized_type,
                             "alias": alias,
                         }
                     )
-                if dataclass["name"] not in [d["name"] for d in dataclasses]:
-                    dataclasses.append(dataclass)
+                if schema.title not in [d["name"] for d in dataclasses]:
+                    dataclasses.append(
+                        {
+                            "name": schema.title,
+                            "required_elements": required_elements,
+                            "optional_elements": optional_elements,
+                        }
+                    )
             else:
                 raise TypeError(f"Unknown schema {type(schema)}")
 
